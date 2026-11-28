@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Platform Admin",
+      "email": "admin@bidvelocity.com",
+      "password": "admin123",
+      "role": "ADMIN"
+    }
+order: 3000

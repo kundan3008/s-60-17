@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Ravi Seller",
+      "email": "seller@bidvelocity.com",
+      "password": "seller123",
+      "role": "SELLER"
+    }
+order: 1000

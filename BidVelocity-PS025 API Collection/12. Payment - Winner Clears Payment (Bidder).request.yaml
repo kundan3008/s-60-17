@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/payments/process"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{bidderToken}}
+body:
+  type: text
+  content: |-
+    {
+      "auctionId": {{auctionId}},
+      "paymentMethod": "UPI"
+    }
+order: 12000

@@ -1,0 +1,8 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: http://localhost:8080
+  sellerToken: ""
+  bidderToken: ""
+  adminToken: ""
+  auctionId: "1"

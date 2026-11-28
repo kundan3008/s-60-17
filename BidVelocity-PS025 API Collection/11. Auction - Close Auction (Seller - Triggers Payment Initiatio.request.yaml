@@ -1,0 +1,7 @@
+$kind: http-request
+name: 11. Auction - Close Auction (Seller -> Triggers Payment Initiation)
+url: "{{baseUrl}}/api/auctions/{{auctionId}}/close"
+method: POST
+headers:
+  Authorization: Bearer {{sellerToken}}
+order: 11000

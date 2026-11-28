@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: c9186f33-8edd-4110-8bd1-1522eeb6ab2d
+
+localResources:
+  collections:
+    - ../BidVelocity-PS025 API Collection

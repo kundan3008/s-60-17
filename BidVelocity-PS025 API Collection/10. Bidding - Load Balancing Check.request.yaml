@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/api/bids/instance-info"
+method: GET
+order: 10000

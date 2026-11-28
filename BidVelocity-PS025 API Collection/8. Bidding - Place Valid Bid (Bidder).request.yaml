@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/bids"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{bidderToken}}
+body:
+  type: text
+  content: |-
+    {
+      "auctionId": {{auctionId}},
+      "bidAmount": 5500.00
+    }
+order: 8000

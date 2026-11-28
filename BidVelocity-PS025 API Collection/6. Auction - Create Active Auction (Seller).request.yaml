@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auctions"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{sellerToken}}
+body:
+  type: text
+  content: |-
+    {
+      "itemName": "Vintage Rolex Submariner",
+      "description": "1985 Collector Edition",
+      "startingPrice": 5000.00,
+      "minIncrement": 100.00,
+      "startTime": "2026-01-01T00:00:00",
+      "endTime": "2027-12-31T23:59:59"
+    }
+scripts:
+  - type: afterResponse
+    code: if (pm.response.code === 201) { pm.collectionVariables.set('auctionId', pm.response.json().auctionId); }
+order: 6000

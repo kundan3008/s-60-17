@@ -112,11 +112,15 @@ Then repeatedly call **`GET http://localhost:8080/api/bids/instance-info`** in P
 
 ---
 
-### Swagger UI URLs
-- Auth Service: `http://localhost:8081/swagger-ui.html`
-- Auction Service: `http://localhost:8082/swagger-ui.html`
-- Bidding Service: `http://localhost:8083/swagger-ui.html`
-- Payment Service: `http://localhost:8084/swagger-ui.html`
+### Swagger UI (API docs)
+One combined Swagger UI is served through the gateway, with a picker for the auth, auction, bidding and payment services:
+- **Deployed:** `https://s-60-team-17.zeroonedevs.in/docs` (short link) or `/swagger-ui.html`
+- **Docker locally:** `http://localhost/docs`
+- **VS Code run (no Docker):** `http://localhost:8080/swagger-ui.html`
+
+To call protected endpoints: run **Auth service → POST /api/auth/login**, copy the `token` from the response, click **Authorize** and paste it. "Try it out" sends requests to the same domain, through the gateway, so they behave exactly like the web app's calls.
+
+Each service still has its own UI on its internal port when run directly (`http://localhost:8081/swagger-ui.html`, `8082`, `8083`, `8084`).
 
 ---
 

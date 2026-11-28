@@ -30,6 +30,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             "/api/auth/login",
             "/v3/api-docs",
             "/swagger-ui",
+            "/webjars/swagger-ui",
             "/actuator"
     );
 

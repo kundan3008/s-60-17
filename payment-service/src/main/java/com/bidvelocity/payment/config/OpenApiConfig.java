@@ -2,6 +2,8 @@ package com.bidvelocity.payment.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.servers.Server;
+import java.util.List;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -19,6 +21,8 @@ public class OpenApiConfig {
                         .title("BidVelocity Payment Service API")
                         .version("1.0.0")
                         .description("Deterministic Winner Payment Clearance and Settlement"))
+                // Relative URL: "Try it out" calls go to whatever host serves the docs (the gateway).
+                .servers(List.of(new Server().url("/").description("API gateway")))
                 .addSecurityItem(new SecurityRequirement().addList(schemeName))
                 .components(new Components().addSecuritySchemes(schemeName,
                         new SecurityScheme()

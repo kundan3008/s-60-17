@@ -1,0 +1,138 @@
+# BidVelocity: full stack.  Usage:
+#   cp .env.example .env      # then edit the secrets
+#   docker compose up -d --build
+# Web app: http://localhost (WEB_PORT). Only the web app is published publicly;
+# the gateway and Eureka dashboard are bound to 127.0.0.1 for debugging.
+#
+# Load-balancing demo (second bidding-service instance on port 8093):
+#   docker compose --profile lb up -d
+
+x-java-service: &java-service
+  restart: unless-stopped
+  networks: [backend]
+
+x-service-env: &service-env
+  TZ: ${TZ:-Asia/Kolkata}
+  EUREKA_URI: http://eureka-server:8761/eureka/
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+  INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
+
+x-db-env: &db-env
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_USERNAME: ${DB_USERNAME:-bidvelocity}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+
+x-db-service-deps: &db-service-deps
+  mysql:
+    condition: service_healthy
+  eureka-server:
+    condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_USER: ${DB_USERNAME:-bidvelocity}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend]
+
+  eureka-server:
+    <<: *java-service
+    build: ./eureka-server
+    image: bidvelocity/eureka-server:latest
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+    ports:
+      - "127.0.0.1:8761:8761"
+
+  auth-service:
+    <<: *java-service
+    build: ./auth-service
+    image: bidvelocity/auth-service:latest
+    depends_on: *db-service-deps
+    environment:
+      <<: [*service-env, *db-env]
+
+  auction-service:
+    <<: *java-service
+    build: ./auction-service
+    image: bidvelocity/auction-service:latest
+    depends_on: *db-service-deps
+    environment:
+      <<: [*service-env, *db-env]
+
+  bidding-service:
+    <<: *java-service
+    build: ./bidding-service
+    image: bidvelocity/bidding-service:latest
+    depends_on: *db-service-deps
+    environment:
+      <<: [*service-env, *db-env]
+
+  # Second bidding instance; only started with `--profile lb`.
+  bidding-service-2:
+    <<: *java-service
+    build: ./bidding-service
+    image: bidvelocity/bidding-service:latest
+    profiles: [lb]
+    depends_on:
+      <<: *db-service-deps
+      bidding-service:
+        condition: service_started
+    environment:
+      <<: [*service-env, *db-env]
+      SERVER_PORT: 8093
+
+  payment-service:
+    <<: *java-service
+    build: ./payment-service
+    image: bidvelocity/payment-service:latest
+    depends_on: *db-service-deps
+    environment:
+      <<: [*service-env, *db-env]
+
+  api-gateway:
+    <<: *java-service
+    build: ./api-gateway
+    image: bidvelocity/api-gateway:latest
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+      auction-service: { condition: service_healthy }
+      bidding-service: { condition: service_healthy }
+      payment-service: { condition: service_healthy }
+    environment:
+      <<: *service-env
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks: [backend, frontend]
+
+  web:
+    build: ./frontend
+    image: bidvelocity/web:latest
+    restart: unless-stopped
+    depends_on:
+      api-gateway: { condition: service_healthy }
+    ports:
+      - "${WEB_PORT:-80}:80"
+    networks: [frontend]
+
+networks:
+  backend:
+  frontend:
+
+volumes:
+  mysql-data:

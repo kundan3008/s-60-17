@@ -1,0 +1,14 @@
+# Build output
+target/
+node_modules/
+dist/
+*.log
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+*.tsbuildinfo
+
+# Local secrets for docker compose
+.env

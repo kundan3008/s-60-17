@@ -12,3 +12,6 @@ dist/
 
 # Local secrets for docker compose
 .env
+
+# Deployment values to paste into Coolify (never commit)
+coolify.env

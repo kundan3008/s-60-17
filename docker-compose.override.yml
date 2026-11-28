@@ -1,0 +1,12 @@
+# Local-only additions. `docker compose up` loads this automatically;
+# Coolify and `docker compose -f docker-compose.yml` ignore it.
+services:
+  web:
+    ports:
+      - "${WEB_PORT:-80}:80"
+  api-gateway:
+    ports:
+      - "127.0.0.1:8080:8080"
+  eureka-server:
+    ports:
+      - "127.0.0.1:8761:8761"

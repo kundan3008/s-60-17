@@ -43,7 +43,7 @@ What each role can do:
 - **Seller**: list items, edit them, close a lot early or cancel it, and see all of their listings.
 - **Admin**: everything above, plus users, all payments with status changes, and a load-balancing check across bidding-service instances.
 
-The test accounts from the Postman collection (`seller@`, `bidder@` and `admin@bidvelocity.com`) work in the UI after you run the register requests, or you can register in the app.
+Sellers and bidders register in the app. **Admin accounts can't be created through sign-up**: the single admin is created by `auth-service` on startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` (see below). Postman request `3. Auth - Register Admin` now returns 400 by design.
 
 ---
 
@@ -59,12 +59,14 @@ Runs the whole stack (MySQL, Eureka, the four services, the gateway and the web 
    ```bash
    docker compose up -d --build
    ```
-3. Open **`http://<server>`** (or the port set in `WEB_PORT`). The first start takes about a minute while the services register with Eureka.
+3. Open **`http://localhost`** (or the port set in `WEB_PORT`). The first start takes about a minute while the services register with Eureka.
+4. Sign in as the admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`.
 
 What the compose setup does:
-- **Only the web app is public.** nginx serves the React build and forwards `/api` to the gateway. The gateway (`8080`) and Eureka dashboard (`8761`) are bound to `127.0.0.1` for debugging, and the services and MySQL have no published ports.
+- **No host ports in `docker-compose.yml`.** nginx in the `web` service serves the React build and forwards `/api` to the gateway; a reverse proxy routes your domain to `web` on port 80. For local runs, `docker-compose.override.yml` (loaded automatically) publishes the web app on `WEB_PORT` and the gateway (`8080`) / Eureka (`8761`) on `127.0.0.1`.
 - **Startup order is enforced by health checks:** MySQL, then Eureka, then the services, then the gateway, then the web app.
-- **Data persists** in the `mysql-data` volume. The four databases and a non-root app user are created on first start by `docker/mysql/01-databases.sh`.
+- **Data persists** in the `mysql-data` volume. The four databases and a non-root app user are created on first start by `docker/mysql/01-databases.sh`, which is baked into a small MySQL image (no bind mounts).
+- **Admin from env only:** `auth-service` creates or updates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` on every start. Change `ADMIN_PASSWORD` and redeploy to rotate it.
 - **Secrets come from `.env`** (`JWT_SECRET`, `INTERNAL_SERVICE_SECRET`, DB passwords), which overrides the development defaults in `application.properties`. `.env` is git-ignored.
 - **Time zone:** auction times are stored without a zone, so set `TZ` in `.env` to your users' time zone (default `Asia/Kolkata`).
 - Containers run as a non-root user and restart automatically.
@@ -78,7 +80,25 @@ docker compose down                       # stop (keeps data)
 docker compose down -v                    # stop and delete the database volume
 ```
 
-Before going live on the internet, put the web app behind HTTPS (for example a reverse proxy such as Caddy or Traefik, or your cloud load balancer) and change the default admin flow: anyone can currently register with the `ADMIN` role.
+### Deploy on Coolify
+1. **New Resource → Public/Private Repository → Build Pack: Docker Compose**, branch `main`, compose file `/docker-compose.yml`.
+2. **Environment Variables → Developer view**, paste and fill in:
+   ```
+   JWT_SECRET=
+   INTERNAL_SERVICE_SECRET=
+   MYSQL_ROOT_PASSWORD=
+   DB_PASSWORD=
+   DB_USERNAME=bidvelocity
+   TZ=Asia/Kolkata
+   ADMIN_EMAIL=
+   ADMIN_PASSWORD=
+   ADMIN_NAME=Platform Admin
+   ```
+   The deployment stops with `variable ... is missing a value` until every required one is set. Hex strings from `openssl rand -hex 48` are safe values for the secrets (no characters that need escaping).
+3. On the **`web`** service, set your domain (e.g. `https://bid.example.com`). Coolify's proxy routes it to container port 80 and issues the TLS certificate. Leave the other services without domains.
+4. **Deploy.** The first build takes several minutes (Maven downloads); later builds are cached.
+
+Don't add host port mappings in Coolify: they bypass its proxy and cause Bad Gateway errors.
 
 ---
 

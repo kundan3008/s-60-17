@@ -65,10 +65,9 @@ export function Login() {
   )
 }
 
-const ROLES: { value: Role; title: string; hint: string }[] = [
+const ROLES: { value: Exclude<Role, 'ADMIN'>; title: string; hint: string }[] = [
   { value: 'BIDDER', title: 'Bid', hint: 'Bid on live lots and pay for what you win' },
   { value: 'SELLER', title: 'Sell', hint: 'List items and close auctions' },
-  { value: 'ADMIN', title: 'Admin', hint: 'Manage users, bids and payments' },
 ]
 
 export function Register() {
@@ -76,7 +75,7 @@ export function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<Role>('BIDDER')
+  const [role, setRole] = useState<Exclude<Role, 'ADMIN'>>('BIDDER')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 

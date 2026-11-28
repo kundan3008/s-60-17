@@ -1,5 +1,6 @@
 package com.bidvelocity.auth;
 
+import com.bidvelocity.auth.config.AdminAccountInitializer;
 import com.bidvelocity.auth.dto.LoginRequest;
 import com.bidvelocity.auth.dto.RegisterRequest;
 import com.bidvelocity.auth.entity.Role;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {"admin.email=Root@BidVelocity.com", "admin.password=admin-pass-123", "admin.name=Ops Admin"})
 @AutoConfigureMockMvc
 class AuthControllerIntegrationTest {
 
@@ -31,6 +32,9 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private AdminAccountInitializer adminAccountInitializer;
 
     @BeforeEach
     void setup() {
@@ -88,5 +92,39 @@ class AuthControllerIntegrationTest {
         mockMvc.perform(get("/api/auth/users")
                         .header("Authorization", "Bearer " + bidderToken))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminRoleCannotBeSelfRegistered() throws Exception {
+        RegisterRequest admin = new RegisterRequest();
+        admin.setName("Mallory");
+        admin.setEmail("mallory@bidvelocity.com");
+        admin.setPassword("secret123");
+        admin.setRole(Role.ADMIN);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(admin)))
+                .andExpect(status().isBadRequest());
+        assertThat(userRepository.existsByEmail("mallory@bidvelocity.com")).isFalse();
+    }
+
+    @Test
+    void adminAccountComesFromEnvironment() throws Exception {
+        adminAccountInitializer.run(null);
+        // Running again must not create a duplicate
+        adminAccountInitializer.run(null);
+        assertThat(userRepository.findAll()).hasSize(1);
+
+        LoginRequest login = new LoginRequest();
+        login.setEmail("root@bidvelocity.com");
+        login.setPassword("admin-pass-123");
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(login)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.name").value("Ops Admin"));
     }
 }

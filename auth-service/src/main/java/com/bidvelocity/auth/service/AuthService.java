@@ -1,6 +1,7 @@
 package com.bidvelocity.auth.service;
 
 import com.bidvelocity.auth.dto.*;
+import com.bidvelocity.auth.entity.Role;
 import com.bidvelocity.auth.entity.User;
 import com.bidvelocity.auth.repository.UserRepository;
 import com.bidvelocity.auth.security.JwtService;
@@ -26,6 +27,9 @@ public class AuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        if (request.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException("Admin accounts can't be created through sign-up. Register as SELLER or BIDDER.");
+        }
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("Email is already registered: " + normalizedEmail);
